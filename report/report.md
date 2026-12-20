@@ -64,11 +64,15 @@ For one fixed key, we requested {{accepted_count}} accepted signatures. Signing 
 
 ### Bonus: repeating a mask
 
-If the same y is used twice with different challenges, subtracting the responses cancels the mask:
+The signer should draw a new mask for every message. Here we deliberately sign two fixed messages using the same mask y. Their commitment w is identical, but hashing each message can give different challenges. The observer sees the two challenges and responses; the mask itself is not needed.
+
+$$z_1=y+c_1s,\qquad z_2=y+c_2s$$
+
+Subtracting cancels y. When the challenges differ, their difference is +2 or -2, so division recovers each secret coordinate exactly:
 
 $$z_1-z_2=(c_1-c_2)s,\qquad s=\frac{z_1-z_2}{c_1-c_2}$$
 
-Seed {{reuse_seed}} found two opposite-challenge signatures after {{mask_trials}} mask candidates. Both met the protected response bound, and the recovered vector equaled {{recovered_secret}}. Rejection alone does not repair mask reuse.
+Seed {{reuse_seed}} fixes the generated key and sequence of candidate masks; it is only for reproducibility. After {{mask_trials}} candidates, the two fixed messages produced different challenges while both responses met the protected bound. Their recovered secret was {{recovered_secret}}. The validator replays the pair and verifies both signatures. Rejection alone does not repair mask reuse.
 
 <!-- pagebreak -->
 
@@ -76,7 +80,19 @@ Seed {{reuse_seed}} found two opposite-challenge signatures after {{mask_trials}
 
 ### Checks
 
-Automated tests cover key and verification equations, response bounds, altered messages with opposite hash challenges, invalid shapes and masks, estimator arithmetic, deterministic reruns, paired protected and unprotected keys, the 5,000-accepted-signature result, and exact recovery from a reused mask. The saved run used {{seed_count}} seeds; all tests and Ruff checks passed. The README gives the exact commands.
+From the repository root, run these commands with Python 3.11 or newer:
+
+```sh
+uv sync --locked --extra dev
+uv run pytest -q
+uv run ruff check .
+uv run ruff format --check .
+uv run toy-dsa --seed-count 100 --output results
+uv run python scripts/validate_results.py results/experiment.json
+uv run python scripts/build_report.py
+```
+
+The first command installs locked dependencies. Pytest checks signing, verification, estimator arithmetic, fixed seeds, and mask reuse; Ruff checks code style. The experiment command regenerates the JSON and both plots. The validator checks paired keys, recovery counts, attempt totals, histogram totals, and acceptance rates, then replays the reused-mask pair and verifies both signatures. It should report {{seed_count}} keys, six K values, and {{protected_campaign_accepted}} protected signatures in {{protected_campaign_attempts}} attempts. The final command rebuilds this PDF from report/report.md. Wall-clock runtime and PDF metadata can vary.
 
 ### Limits of this teaching model
 

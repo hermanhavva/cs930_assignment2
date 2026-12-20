@@ -18,6 +18,7 @@ from reportlab.platypus import (
     Image,
     PageBreak,
     Paragraph,
+    Preformatted,
     SimpleDocTemplate,
     Spacer,
     Table,
@@ -177,6 +178,16 @@ def build_story(markdown: str, styles: dict[str, ParagraphStyle]) -> list:
         elif line.startswith("$$") and line.endswith("$$"):
             flush()
             story.extend((Spacer(1, 3), equation(line[2:-2]), Spacer(1, 8)))
+        elif line.startswith("```"):
+            flush()
+            code = []
+            index += 1
+            while index < len(lines) and not lines[index].startswith("```"):
+                code.append(lines[index])
+                index += 1
+            if index == len(lines):
+                raise ValueError("Unclosed code block in report Markdown")
+            story.append(Preformatted("\n".join(code), styles["code"]))
         elif line.startswith("!["):
             flush()
             image_path = line.split("](", 1)[1].rstrip(")")
@@ -234,6 +245,7 @@ def main() -> None:
             "title", parent=base, fontName="Helvetica-Bold", fontSize=20, leading=24, spaceAfter=8
         ),
         "caption": ParagraphStyle("caption", parent=base, spaceAfter=5),
+        "code": ParagraphStyle("code", fontName="Courier", fontSize=8, leading=11, spaceAfter=7),
         "small": ParagraphStyle("small", parent=base, fontSize=8.5, leading=11.5),
     }
 
