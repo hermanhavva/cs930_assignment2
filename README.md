@@ -27,6 +27,8 @@ The `toy-dsa` command saves `experiment.json`, `recovery.png`, and `histograms.p
 
 The report remains pinned to the archived files directly under `results/`; new runs in `results/runs/` do not change its graphs. Edit `report/report.md` to revise its text. To rebuild the PDF deliberately, run `uv run python scripts/build_report.py`; it reads `results/experiment.json` and the two archived plots.
 
+The detailed AI assistance and verification record is in `docs/ai-log.md`.
+
 Use `--seed-count 30` for a quicker exploratory run in another new directory. A report about a different seed count needs a separate, explicitly chosen set of source files.
 
 ## Model conventions
