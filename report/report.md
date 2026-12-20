@@ -36,19 +36,19 @@ $$\Pr[\mathrm{accept}]=\left(\frac{35}{41}\right)^8\approx 28.20\%$$
 
 ## 3. Method
 
-For each of {{seed_count}} seeds (0 to {{last_seed}}), we generated one key and 3,000 signatures on distinct messages without rejection. The six K values use nested prefixes of each run. We separately generated {{accepted_count}} accepted signatures with fixed seed {{rejection_seed}}. Raw summaries, parameters, and exact seeds are saved in results/experiment.json.
+For each of {{seed_count}} seeds (0 to {{last_seed}}), we generated one key and used it in both modes. Each mode signs the same 3,000 distinct messages with its own mask stream; the protected mode retries until each signature passes the bound. The six K values use nested prefixes of released signatures. We also ran a separate {{accepted_count}}-signature histogram example with seed {{rejection_seed}}. Parameters, estimates, attempts, and seeds are saved in results/experiment.json.
 
 <!-- pagebreak -->
 
-## 4. Attack without rejection
+## 4. Recovery with and without rejection
 
 ![Secret-coordinate recovery](../results/recovery.png)
 
-Figure 1. Horizontal axis (log scale): signatures K collected for each key. Vertical axis: correct secret coordinates divided by eight, averaged over {{seed_count}} keys. Blue is the sample mean; orange is the midpoint. Both use the same unprotected signatures. A higher line means more secret coordinates were recovered, not a higher whole-key success rate.
+Figure 1. Each panel uses the same {{seed_count}} keys and K released signatures per key (horizontal log scale). The vertical axis is the mean fraction of eight secret coordinates guessed correctly. Blue is the sample mean; orange is the midpoint. The gray dashed line is the {{zero_baseline}} score from always guessing zero, because some true coordinates are zero. The panels share a vertical scale; the plotted fraction is not whole-key success.
 
 {{results_table}}
 
-At K = 500, the orange midpoint line reaches {{midpoint_500}} of coordinates on average, versus {{mean_500}} for the blue mean line. The midpoint recovered all eight coordinates for {{full_key_count_500}} of {{seed_count}} keys. It is faster here because extreme values of a bounded mask appear after relatively few samples. The sample mean retains random-mask noise that falls roughly with the inverse square root of K.
+At K = 3,000, unprotected mean and midpoint recover {{mean_3000}} and {{midpoint_3000}} of coordinates; protected mean and midpoint recover {{protected_mean_3000}} and {{protected_midpoint_3000}}, both near the zero-guess baseline. Whole-key recovery at this K is {{mean_whole_keys_3000}}/{{seed_count}} and {{midpoint_whole_keys_3000}}/{{seed_count}} without rejection, versus {{protected_mean_whole_keys_3000}}/{{seed_count}} and {{protected_midpoint_whole_keys_3000}}/{{seed_count}} with rejection. The protected campaign required {{protected_campaign_attempts}} attempts for {{protected_campaign_accepted}} accepted signatures ({{protected_campaign_rate}} accepted). These results concern only the two tested estimators.
 
 <!-- pagebreak -->
 
@@ -60,7 +60,7 @@ Figure 2. One coordinate (j = {{histogram_coordinate}}) of signed response c z, 
 
 ### Reading the protected run
 
-For one fixed key, we requested {{accepted_count}} accepted signatures. Signing took {{attempts}} attempts in total, counting discarded responses: {{empirical_acceptance}} were accepted, close to the {{theoretical_acceptance}} prediction. On those accepted signatures, the sample mean guessed {{mean_estimate}} and the midpoint guessed {{midpoint_estimate}}, whereas the true secret was {{secret}}. Both attacks failed on this fixed seed; the experiment ran as intended. This observation does not establish failure for every key.
+For one fixed key, we requested {{accepted_count}} accepted signatures. Signing took {{attempts}} attempts in total, counting discarded responses: {{empirical_acceptance}} were accepted, close to the {{theoretical_acceptance}} prediction. On those accepted signatures, the sample mean guessed {{mean_estimate}} and the midpoint guessed {{midpoint_estimate}}, whereas the true secret was {{secret}}. This one-key histogram illustrates the separate {{seed_count}}-key comparison in Figure 1.
 
 ### Bonus: repeating a mask
 
@@ -76,7 +76,7 @@ Seed {{reuse_seed}} found two opposite-challenge signatures after {{mask_trials}
 
 ### Checks
 
-Automated tests cover key and verification equations, response bounds, altered messages with opposite hash challenges, invalid shapes and masks, estimator arithmetic, deterministic reruns, the 5,000-accepted-signature result, and exact recovery from a reused mask. The saved run used {{seed_count}} seeds; all tests and Ruff checks passed. The README gives the exact commands.
+Automated tests cover key and verification equations, response bounds, altered messages with opposite hash challenges, invalid shapes and masks, estimator arithmetic, deterministic reruns, paired protected and unprotected keys, the 5,000-accepted-signature result, and exact recovery from a reused mask. The saved run used {{seed_count}} seeds; all tests and Ruff checks passed. The README gives the exact commands.
 
 ### Limits of this teaching model
 
@@ -91,4 +91,4 @@ The public key equation above has no error term. With a full-rank A, ordinary li
 
 ## 8. AI use and manual verification
 
-Model: OpenAI GPT-6 (Codex), December 2026. AI assisted with Python code, tests, plots, and report drafting. We corrected an initial test that assumed every changed message would fail verification; the one-bit challenge makes that false. We checked the formulas against the assignment and FIPS 204, reran the fixed-seed experiment, inspected the plots, and ran the documented tests and linter. Student verification and the narrated video are still pending; those steps should be completed before submission.
+Model: OpenAI GPT-6 (Codex), December 2026. AI assisted with Python code, tests, plots, and report drafting. We corrected an initial test that assumed every changed message would fail verification; the one-bit challenge makes that false. We checked the formulas against the assignment and FIPS 204, reran the fixed-seed and paired {{seed_count}}-key experiments, inspected the plots, and ran the documented tests and linter. Student verification and the narrated video are still pending; those steps should be completed before submission.

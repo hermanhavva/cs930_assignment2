@@ -22,7 +22,7 @@ uv run toy-dsa --seed-count 100 --output results
 uv run python scripts/build_report.py
 ```
 
-The first command saves `results/experiment.json`, `results/recovery.png`, and `results/histograms.png`. Attack seeds are integers 0-99. Each seed generates one key and a nested sequence of 3,000 distinct-message signatures; the graph reuses prefixes at the six required K values. Rejection uses seed 20261220 and 5,000 **accepted** signatures; mask reuse uses seed 20261221. The second command reads those saved results and writes `report/report.pdf` (four pages). No result in the report is hard-coded into the experiment.
+The first command saves `results/experiment.json`, `results/recovery.png`, and `results/histograms.png`. Attack seeds are integers 0-99. Each seed generates one key and two nested sequences of 3,000 signatures on the same distinct messages: one without rejection and one with rejection, using separate mask streams. The graph compares both modes at the six required K values and includes the measured zero-guess baseline. The protected campaign counts all signing attempts needed for 300,000 accepted signatures. The separate histogram run uses seed 20261220 and 5,000 **accepted** signatures; mask reuse uses seed 20261221. The second command reads those saved results and writes `report/report.pdf` (four pages). No result in the report is hard-coded into the experiment.
 
 Edit `report/report.md` to revise the report text. Its `{{...}}` fields and results table are filled from `results/experiment.json` when `scripts/build_report.py` creates the PDF. The Markdown also links the two plots in `results/`.
 
@@ -33,7 +33,7 @@ Use `--seed-count 30` for a quicker exploratory run. When reporting another seed
 - Hash challenge: SHA-256 of a domain tag, an 8-byte little-endian message length, the message, and the `m` commitment entries as unsigned 16-bit little-endian residues. The first hash byte's low bit maps to `+1` or `-1`.
 - Random generator: NumPy `default_rng(seed)`; the seed and resolved package versions are needed for exact reproduction.
 - The unsigned demonstration accepts responses of infinity norm at most `B + eta = 23`. Rejection signing and verification use `B - eta = 17`.
-- Estimator ties use NumPy `rint` (ties to even). The attack plots the mean fraction of correct coordinates across keys, not a success probability for a whole key.
+- Estimator ties use NumPy `rint` (ties to even). The attack plots the mean fraction of correct coordinates across keys; the report separately gives whole-key recovery counts. The dashed baseline is the score from always guessing zero, measured on the same keys.
 - The 5,000-sample test confirms the specified fixed-seed output. It is an observation of this toy model, not proof that every seed produces exactly zero or that the model is secure.
 
 The public key has no LWE error term (`t = A s mod q`), so linear algebra can recover the secret independently of signatures. The one-bit challenge also provides weak message binding. The experiment isolates the requested rejection-sampling effect, rather than claiming practical signature security.

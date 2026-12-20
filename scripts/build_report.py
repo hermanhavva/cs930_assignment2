@@ -50,32 +50,66 @@ def equation(formula: str) -> Image:
     return image
 
 
-def results_table(attack: dict, dimension: int) -> str:
-    lines = ["| K | Mean | Midpoint |", "| --- | --- | --- |"]
+def results_table(attack: dict, protected: dict, dimension: int) -> str:
+    lines = [
+        "| K | No rej. mean | No rej. midpoint | Rej. mean | Rej. midpoint |",
+        "| --- | --- | --- | --- | --- |",
+    ]
     for count in attack["sample_counts"]:
         rows = [row for row in attack["records"] if row["samples"] == count]
+        protected_rows = [row for row in protected["records"] if row["samples"] == count]
         lines.append(
             f"| {count:,} | {mean(row['mean_correct'] for row in rows) / dimension:.1%} | "
-            f"{mean(row['midpoint_correct'] for row in rows) / dimension:.1%} |"
+            f"{mean(row['midpoint_correct'] for row in rows) / dimension:.1%} | "
+            f"{mean(row['mean_correct'] for row in protected_rows) / dimension:.1%} | "
+            f"{mean(row['midpoint_correct'] for row in protected_rows) / dimension:.1%} |"
         )
     return "\n".join(lines)
 
 
 def values(data: dict) -> dict[str, str]:
     attack = data["attack"]
+    protected = data["protected_attack"]
     rejection = data["rejection"]
     reuse = data["mask_reuse"]
     dimension = data["parameters"]["n"]
     at_500 = [row for row in attack["records"] if row["samples"] == 500]
+    at_3000 = [row for row in attack["records"] if row["samples"] == 3000]
+    protected_at_3000 = [row for row in protected["records"] if row["samples"] == 3000]
+    zero_baseline = mean(sum(value == 0 for value in row["secret"]) for row in at_3000)
     return {
         "seed_count": str(attack["seed_count"]),
         "last_seed": str(attack["seed_count"] - 1),
         "rejection_seed": str(rejection["seed"]),
         "accepted_count": f"{rejection['accepted_count']:,}",
-        "results_table": results_table(attack, dimension),
+        "results_table": results_table(attack, protected, dimension),
         "mean_500": f"{mean(row['mean_correct'] for row in at_500) / dimension:.1%}",
         "midpoint_500": f"{mean(row['midpoint_correct'] for row in at_500) / dimension:.1%}",
         "full_key_count_500": str(sum(row["midpoint_correct"] == dimension for row in at_500)),
+        "mean_3000": f"{mean(row['mean_correct'] for row in at_3000) / dimension:.1%}",
+        "midpoint_3000": f"{mean(row['midpoint_correct'] for row in at_3000) / dimension:.1%}",
+        "protected_mean_3000": (
+            f"{mean(row['mean_correct'] for row in protected_at_3000) / dimension:.1%}"
+        ),
+        "protected_midpoint_3000": (
+            f"{mean(row['midpoint_correct'] for row in protected_at_3000) / dimension:.1%}"
+        ),
+        "zero_baseline": f"{zero_baseline / dimension:.2%}",
+        "mean_whole_keys_3000": str(sum(row["mean_correct"] == dimension for row in at_3000)),
+        "midpoint_whole_keys_3000": str(
+            sum(row["midpoint_correct"] == dimension for row in at_3000)
+        ),
+        "protected_mean_whole_keys_3000": str(
+            sum(row["mean_correct"] == dimension for row in protected_at_3000)
+        ),
+        "protected_midpoint_whole_keys_3000": str(
+            sum(row["midpoint_correct"] == dimension for row in protected_at_3000)
+        ),
+        "protected_campaign_attempts": f"{protected['total_attempts']:,}",
+        "protected_campaign_accepted": f"{protected['seed_count'] * 3000:,}",
+        "protected_campaign_rate": (
+            f"{protected['seed_count'] * 3000 / protected['total_attempts']:.2%}"
+        ),
         "histogram_coordinate": str(rejection["histogram_coordinate"]),
         "histogram_secret": str(rejection["secret"][rejection["histogram_coordinate"]]),
         "attempts": f"{rejection['attempts']:,}",
@@ -146,7 +180,7 @@ def build_story(markdown: str, styles: dict[str, ParagraphStyle]) -> list:
         elif line.startswith("!["):
             flush()
             image_path = line.split("](", 1)[1].rstrip(")")
-            width, height = (425, 240) if "recovery" in image_path else (425, 161)
+            width, height = (425, 350) if "recovery" in image_path else (425, 161)
             story.append(
                 Image(str((SOURCE.parent / image_path).resolve()), width=width, height=height)
             )
@@ -158,7 +192,7 @@ def build_story(markdown: str, styles: dict[str, ParagraphStyle]) -> list:
                 if not all(set(cell) <= {"-", " ", ":"} for cell in cells):
                     rows.append(cells)
                 index += 1
-            table = Table(rows, colWidths=[150, 90, 110], hAlign="LEFT")
+            table = Table(rows, colWidths=[55, 95, 105, 85, 105], hAlign="LEFT")
             table.setStyle(
                 TableStyle(
                     [
