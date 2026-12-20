@@ -19,10 +19,11 @@ uv run ruff format --check .
 
 ```sh
 uv run toy-dsa --seed-count 100 --output results
+uv run python scripts/validate_results.py results/experiment.json
 uv run python scripts/build_report.py
 ```
 
-The first command saves `results/experiment.json`, `results/recovery.png`, and `results/histograms.png`. Attack seeds are integers 0-99. Each seed generates one key and two nested sequences of 3,000 signatures on the same distinct messages: one without rejection and one with rejection, using separate mask streams. The graph compares both modes at the six required K values and includes the measured zero-guess baseline. The protected campaign counts all signing attempts needed for 300,000 accepted signatures. The separate histogram run uses seed 20261220 and 5,000 **accepted** signatures; mask reuse uses seed 20261221. The second command reads those saved results and writes `report/report.pdf` (four pages). No result in the report is hard-coded into the experiment.
+The first command saves `results/experiment.json`, `results/recovery.png`, and `results/histograms.png`. Attack seeds are integers 0-99. Each seed generates one key and two nested sequences of 3,000 signatures on the same distinct messages: one without rejection and one with rejection, using separate mask streams. The graph compares both modes at the six required K values and includes the measured zero-guess baseline. The protected campaign counts all signing attempts needed for 300,000 accepted signatures. The separate histogram run uses seed 20261220 and 5,000 **accepted** signatures; mask reuse uses seed 20261221. The validator checks saved counts and estimates, then replays and verifies the mask-reuse signatures. The final command reads the saved results and writes `report/report.pdf` (four pages). No result in the report is hard-coded into the experiment.
 
 Edit `report/report.md` to revise the report text. Its `{{...}}` fields and results table are filled from `results/experiment.json` when `scripts/build_report.py` creates the PDF. The Markdown also links the two plots in `results/`.
 
