@@ -5,11 +5,9 @@ from pathlib import Path
 from statistics import mean
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.units import mm
 from reportlab.platypus import (
     Image,
     PageBreak,
@@ -25,50 +23,37 @@ DATA = ROOT / "results" / "experiment.json"
 OUTPUT = ROOT / "report" / "report.pdf"
 
 
-def register_font() -> str:
-    candidates = (
-        Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-    )
-    for path in candidates:
-        if path.exists():
-            pdfmetrics.registerFont(TTFont("ReportFont", str(path)))
-            return "ReportFont"
-    return "Helvetica"
-
-
 def main() -> None:
     data = json.loads(DATA.read_text())
     params = data["parameters"]
     attack = data["attack"]
     rejection = data["rejection"]
     reuse = data["mask_reuse"]
-    font = register_font()
-    base = ParagraphStyle("base", fontName=font, fontSize=9.4, leading=13.3, spaceAfter=7)
+    font = "Helvetica"
+    base = ParagraphStyle("base", fontName=font, fontSize=9.5, leading=13, spaceAfter=5)
     heading = ParagraphStyle(
         "heading",
         parent=base,
-        fontSize=13,
-        leading=17,
-        spaceBefore=11,
-        spaceAfter=6,
-        textColor=colors.HexColor("#183e63"),
+        fontName="Helvetica-Bold",
+        fontSize=12,
+        leading=15,
+        spaceBefore=5,
+        spaceAfter=5,
     )
     title = ParagraphStyle(
         "title",
         parent=base,
-        fontSize=19,
-        leading=23,
-        spaceAfter=13,
-        textColor=colors.HexColor("#183e63"),
+        fontName="Helvetica-Bold",
+        fontSize=20,
+        leading=24,
+        spaceAfter=8,
     )
     caption = ParagraphStyle(
         "caption",
         parent=base,
-        fontSize=8.5,
-        leading=11,
-        alignment=TA_CENTER,
-        spaceAfter=10,
+        fontSize=9.5,
+        leading=13,
+        spaceAfter=5,
     )
     small = ParagraphStyle("small", parent=base, fontSize=8.5, leading=11.5)
     story = []
@@ -80,8 +65,8 @@ def main() -> None:
         p(text, heading)
 
     p("Rejection sampling in a toy Fiat-Shamir signature", title)
-    p("CS930 Applied Post-Quantum Cryptography, Task 2 - Profile A, Scenario 2.1")
-    h("Model and scope")
+    p("Task 2, Profile A, Scenario 2.1 | Herman Havva")
+    h("1. Model and scope")
     p(
         "This experiment implements the assignment's integer-vector teaching model, not ML-DSA. "
         "A public matrix A has size 16 x 8 over residues modulo q = 1009. The secret s has eight "
@@ -91,7 +76,7 @@ def main() -> None:
         "H(A z - c t mod q, mu) and checks the response bound. SHA-256 encodes the challenge; "
         "NumPy default_rng generates masks and keys."
     )
-    h("Why the unprotected response leaks")
+    h("2. Why the unprotected response leaks")
     p(
         "Because c is either -1 or +1, multiplying the response by c gives "
         "<b>c z = c y + s</b>. With fresh approximately symmetric masks, the average of many "
@@ -106,7 +91,7 @@ def main() -> None:
         "independent-challenge model, each coordinate then has 35 accepted values out of "
         "41 mask values, giving (35/41)<super>8</super> = 28.20%."
     )
-    h("Method")
+    h("3. Method")
     p(
         f"For each of {attack['seed_count']} seeds (0 to {attack['seed_count'] - 1}), we generated "
         "one key and 3,000 signatures on distinct messages without rejection. The six K values "
@@ -116,8 +101,8 @@ def main() -> None:
     )
     story.append(PageBreak())
 
-    p("Attack without rejection", title)
-    chart = Image(str(ROOT / "results" / "recovery.png"), width=496, height=280)
+    h("4. Attack without rejection")
+    chart = Image(str(ROOT / "results" / "recovery.png"), width=425, height=240)
     story.append(chart)
     p(
         "Figure 1. Mean fraction of the eight secret coordinates recovered across independent "
@@ -134,17 +119,17 @@ def main() -> None:
                 f"{mean(r['midpoint_correct'] for r in rows) / params['n']:.1%}",
             ]
         )
-    table = Table(table_data, colWidths=[100, 100, 100], hAlign="CENTER")
+    table = Table(table_data, colWidths=[150, 90, 110], hAlign="LEFT")
     table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e5edf4")),
-                ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#c5d2dc")),
-                ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8eef5")),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.7, colors.HexColor("#4a6580")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("FONTNAME", (0, 0), (-1, -1), font),
                 ("FONTSIZE", (0, 0), (-1, -1), 9),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
             ]
         )
     )
@@ -159,8 +144,8 @@ def main() -> None:
     )
     story.append(PageBreak())
 
-    p("Rejection sampling and mask reuse", title)
-    story.append(Image(str(ROOT / "results" / "histograms.png"), width=496, height=188))
+    h("5. Rejection sampling and mask reuse")
+    story.append(Image(str(ROOT / "results" / "histograms.png"), width=425, height=161))
     p(
         f"Figure 2. Distribution of c z[j] for coordinate j = {rejection['histogram_coordinate']} "
         f"(secret coordinate {rejection['secret'][rejection['histogram_coordinate']]}). "
@@ -187,7 +172,7 @@ def main() -> None:
     )
     story.append(PageBreak())
 
-    p("Validation and interpretation", title)
+    h("6. Validation and interpretation")
     h("Checks")
     p(
         "Automated tests cover key and verification equations, response bounds, altered "
@@ -207,7 +192,7 @@ def main() -> None:
         "challenge space, and further checks. This experiment makes no claim about breaking "
         "or validating a production ML-DSA implementation."
     )
-    h("Sources")
+    h("7. Sources")
     p(
         "[1] CS930 APQC Task 2, Profile A, Scenario 2.1, course assignment (2026).<br/>"
         "[2] NIST, FIPS 204, Sections 3.3-3.4 and Algorithm 7 (2024): "
@@ -218,7 +203,7 @@ def main() -> None:
         "https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf",
         small,
     )
-    h("AI use and manual verification")
+    h("8. AI use and manual verification")
     p(
         "Model: OpenAI GPT-6 (Codex), December 2026. AI assisted with Python code, tests, "
         "plots, and report drafting. We corrected an initial test that assumed every changed "
@@ -232,17 +217,19 @@ def main() -> None:
     doc = SimpleDocTemplate(
         str(OUTPUT),
         pagesize=A4,
-        leftMargin=47,
-        rightMargin=47,
-        topMargin=45,
-        bottomMargin=48,
+        leftMargin=18 * mm,
+        rightMargin=18 * mm,
+        topMargin=15 * mm,
+        bottomMargin=18 * mm,
+        title="Rejection sampling in a toy Fiat-Shamir signature",
+        author="Herman Havva",
     )
 
     def footer(canvas, document) -> None:
         canvas.setFont(font, 8)
-        canvas.setFillColor(colors.HexColor("#647487"))
-        canvas.drawString(47, 27, "CS930 Task 2 | Profile A, Scenario 2.1")
-        canvas.drawRightString(A4[0] - 47, 27, str(document.page))
+        canvas.setFillColor(colors.HexColor("#526477"))
+        canvas.drawString(18 * mm, 12 * mm, "CS930 | Rejection sampling experiment | Review draft")
+        canvas.drawRightString(A4[0] - 18 * mm, 12 * mm, str(document.page))
 
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     print(f"Built {OUTPUT}")
