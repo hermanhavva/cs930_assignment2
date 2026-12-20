@@ -1,9 +1,13 @@
 """Build the four-page report from saved, reproducible experiment results."""
 
 import json
+from io import BytesIO
 from pathlib import Path
 from statistics import mean
 
+from matplotlib.font_manager import FontProperties
+from matplotlib.mathtext import math_to_image
+from PIL import Image as PILImage
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
@@ -21,6 +25,25 @@ from reportlab.platypus import (
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "results" / "experiment.json"
 OUTPUT = ROOT / "report" / "report.pdf"
+
+
+def equation(formula: str) -> Image:
+    png = BytesIO()
+    math_to_image(
+        f"${formula}$",
+        png,
+        prop=FontProperties(size=11),
+        dpi=180,
+        format="png",
+    )
+    png.seek(0)
+    with PILImage.open(png) as rendered:
+        width, height = rendered.size
+    scale = min(72 / 180, 470 / width)
+    png.seek(0)
+    image = Image(png, width=width * scale, height=height * scale)
+    image.hAlign = "CENTER"
+    return image
 
 
 def main() -> None:
@@ -64,33 +87,50 @@ def main() -> None:
     def h(text: str) -> None:
         p(text, heading)
 
+    def eq(formula: str) -> None:
+        story.extend((Spacer(1, 3), equation(formula), Spacer(1, 8)))
+
     p("Rejection sampling in a toy Fiat-Shamir signature", title)
     p("Task 2, Profile A, Scenario 2.1 | Herman Havva")
     h("1. Model and scope")
     p(
         "This experiment implements the assignment's integer-vector teaching model, not ML-DSA. "
         "A public matrix A has size 16 x 8 over residues modulo q = 1009. The secret s has eight "
-        "coordinates in [-3, 3], and the public value is t = A s mod q. Each fresh mask y has "
-        "coordinates in [-20, 20]. For message mu, compute w = A y mod q, a signed one-bit "
-        "challenge c = H(w, mu), and response z = y + c s. Verification recomputes "
-        "H(A z - c t mod q, mu) and checks the response bound. SHA-256 encodes the challenge; "
-        "NumPy default_rng generates masks and keys."
+        "coordinates in [-3, 3]; each fresh mask y has coordinates in [-20, 20]. "
+        "The public value and signing equations are:"
+    )
+    eq(r"t=As\ \mathrm{mod}\ q,\qquad w=Ay\ \mathrm{mod}\ q")
+    eq(r"c=H(w,\mu)\in\{-1,+1\},\qquad z=y+cs")
+    p(
+        "Verification recomputes the challenge from A z - c t modulo q and checks the response "
+        "bound. SHA-256 encodes the challenge; NumPy default_rng generates masks and keys."
     )
     h("2. Why the unprotected response leaks")
     p(
-        "Because c is either -1 or +1, multiplying the response by c gives "
-        "<b>c z = c y + s</b>. With fresh approximately symmetric masks, the average of many "
-        "c z values approaches s. For each coordinate, the midpoint between the observed "
-        "minimum and maximum also approaches s as the mask range fills in. We round both "
-        "estimates to the nearest integer, using ties-to-even."
+        "Because the challenge is either -1 or +1, multiplying a response by its challenge "
+        "leaves the secret as a fixed offset:"
     )
+    eq(r"cz=cy+s")
+    p(
+        "With fresh approximately symmetric masks, the sample mean approaches s. The midpoint "
+        "of each coordinate's observed extremes also approaches s as the mask range fills in."
+    )
+    eq(
+        r"\hat{s}_{\mathrm{mean}}=\mathrm{round}\!\left(\frac{1}{K}"
+        r"\sum_{i=1}^{K}c_i z_i\right)"
+    )
+    eq(
+        r"\hat{s}_{\mathrm{mid},j}=\mathrm{round}\!\left("
+        r"\frac{\min_i(c_i z_{i,j})+\max_i(c_i z_{i,j})}{2}\right)"
+    )
+    p("Rounding uses ties-to-even.")
     p(
         "For a protected signature we retry with a fresh mask until the largest absolute "
         "coordinate of z is at most B - eta = 17. The entire accepted interval [-17, 17] fits "
         "inside the possible mask interval for every secret coordinate. In the idealized "
-        "independent-challenge model, each coordinate then has 35 accepted values out of "
-        "41 mask values, giving (35/41)<super>8</super> = 28.20%."
+        "independent-challenge model, each coordinate has 35 accepted values out of 41 mask values."
     )
+    eq(r"\Pr[\mathrm{accept}]=\left(\frac{35}{41}\right)^8\approx 28.20\%")
     h("3. Method")
     p(
         f"For each of {attack['seed_count']} seeds (0 to {attack['seed_count'] - 1}), we generated "
@@ -138,7 +178,7 @@ def main() -> None:
     p(
         "The midpoint is faster here because the edge values of a bounded uniform mask "
         "appear after relatively few samples. The sample mean still has random-mask noise "
-        "that falls roughly as 1/sqrt(K). At K = 500, the midpoint recovered every coordinate "
+        "that falls roughly with the inverse square root of K. At K = 500, the midpoint recovered every coordinate "
         "for all 100 keys; the mean recovered 63.4% of coordinates on average. These are "
         "coordinate fractions, not whole-key success rates."
     )
@@ -164,7 +204,10 @@ def main() -> None:
     h("Bonus: repeating a mask")
     p(
         "If the same y is used twice with different challenges, subtracting the responses "
-        "cancels the mask: z1 - z2 = (c1 - c2) s. Thus s = (z1 - z2)/(c1 - c2), exactly. "
+        "cancels the mask:"
+    )
+    eq(r"z_1-z_2=(c_1-c_2)s,\qquad s=\frac{z_1-z_2}{c_1-c_2}")
+    p(
         f"Seed {reuse['seed']} found two opposite-challenge signatures after "
         f"{reuse['mask_trials']} mask candidates. Both met the protected response bound, "
         f"and the recovered vector equaled {reuse['recovered_secret']}. Rejection alone does "
@@ -183,7 +226,7 @@ def main() -> None:
     )
     h("Limits of this teaching model")
     p(
-        "The public key t = A s mod q has no error term. With a full-rank A, ordinary "
+        "The public key equation above has no error term. With a full-rank A, ordinary "
         "linear algebra modulo q can recover s directly, regardless of rejection sampling. "
         "Also, a one-bit challenge gives weak message binding: an altered message can "
         "produce the same challenge with about 1/2 probability. These simplifications are "
