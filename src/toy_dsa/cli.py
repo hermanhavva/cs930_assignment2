@@ -10,6 +10,18 @@ from toy_dsa.model import Parameters
 from toy_dsa.plotting import plot_histograms, plot_recovery
 
 
+def print_recovery(label: str, campaign: dict, dimension: int) -> None:
+    final_count = campaign["sample_counts"][-1]
+    final_rows = [row for row in campaign["records"] if row["samples"] == final_count]
+    total = len(final_rows)
+    for estimator in ("mean", "midpoint"):
+        recovered = sum(row[f"{estimator}_correct"] == dimension for row in final_rows)
+        print(
+            f"{label} whole-vector recovery at K={final_count:,} ({estimator}): "
+            f"{recovered}/{total} ({recovered / total:.1%})"
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the CS930 toy signature experiment")
     parser.add_argument("--seed-count", type=int, default=100)
@@ -42,8 +54,11 @@ def main() -> None:
         f"Protected campaign: {args.seed_count * protected_attack['sample_counts'][-1]} "
         f"accepted in {protected_attack['total_attempts']} attempts"
     )
+    print_recovery("Unprotected", attack, params.n)
+    print_recovery("Protected", protected_attack, params.n)
     print(
-        f"Protected estimates: mean={rejection['mean_estimate']}, midpoint={rejection['midpoint_estimate']}"
+        "Fixed-seed protected histogram run estimates: "
+        f"mean={rejection['mean_estimate']}, midpoint={rejection['midpoint_estimate']}"
     )
 
 

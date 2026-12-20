@@ -1,3 +1,4 @@
+import json
 import sys
 
 import numpy as np
@@ -77,7 +78,7 @@ def test_cli_refuses_an_existing_output_directory(tmp_path, monkeypatch) -> None
     assert sorted(path.name for path in output.iterdir()) == ["recovery.png"]
 
 
-def test_cli_default_run_keeps_archived_charts(tmp_path, monkeypatch) -> None:
+def test_cli_default_run_keeps_archived_charts(tmp_path, monkeypatch, capsys) -> None:
     results = tmp_path / "results"
     results.mkdir()
     archive = results / "recovery.png"
@@ -93,3 +94,16 @@ def test_cli_default_run_keeps_archived_charts(tmp_path, monkeypatch) -> None:
         "recovery.png",
     ]
     assert archive.read_bytes() == b"archived chart"
+    output = capsys.readouterr().out
+    saved = json.loads((runs[0] / "experiment.json").read_text())
+    for label, campaign in (
+        ("Unprotected", saved["attack"]),
+        ("Protected", saved["protected_attack"]),
+    ):
+        rows = [row for row in campaign["records"] if row["samples"] == 3000]
+        for estimator in ("mean", "midpoint"):
+            recovered = sum(row[f"{estimator}_correct"] == 8 for row in rows)
+            assert (
+                f"{label} whole-vector recovery at K=3,000 ({estimator}): "
+                f"{recovered}/1 ({recovered:.1%})"
+            ) in output
