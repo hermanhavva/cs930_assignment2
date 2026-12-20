@@ -125,10 +125,12 @@ def main() -> None:
     )
     p("Rounding uses ties-to-even.")
     p(
-        "For a protected signature we retry with a fresh mask until the largest absolute "
-        "coordinate of z is at most B - eta = 17. The entire accepted interval [-17, 17] fits "
-        "inside the possible mask interval for every secret coordinate. In the idealized "
-        "independent-challenge model, each coordinate has 35 accepted values out of 41 mask values."
+        "We compare two signing modes. Without rejection, we keep the first response. With "
+        "rejection (the protected run), we discard a response if any coordinate exceeds 17 in "
+        "absolute value, then draw a fresh mask for the same message. Only an accepted response "
+        "is released. The accepted interval [-17, 17] fits inside the possible mask interval "
+        "for every secret coordinate. In the idealized independent-challenge model, each "
+        "coordinate has 35 accepted values out of 41 mask values."
     )
     eq(r"\Pr[\mathrm{accept}]=\left(\frac{35}{41}\right)^8\approx 28.20\%")
     h("3. Method")
@@ -145,8 +147,10 @@ def main() -> None:
     chart = Image(str(ROOT / "results" / "recovery.png"), width=425, height=240)
     story.append(chart)
     p(
-        "Figure 1. Mean fraction of the eight secret coordinates recovered across independent "
-        "keys. Each K is the number of signatures per key; the two methods see the same samples.",
+        "Figure 1. Horizontal axis (log scale): signatures K collected for each key. Vertical axis: correct "
+        "secret coordinates divided by eight, averaged over 100 keys. Blue is the sample mean; "
+        "orange is the midpoint. Both use the same unprotected signatures. A higher line means "
+        "more secret coordinates were recovered, not a higher whole-key success rate.",
         caption,
     )
     table_data = [["K", "Mean", "Midpoint"]]
@@ -176,30 +180,34 @@ def main() -> None:
     story.append(table)
     story.append(Spacer(1, 12))
     p(
-        "The midpoint is faster here because the edge values of a bounded uniform mask "
-        "appear after relatively few samples. The sample mean still has random-mask noise "
-        "that falls roughly with the inverse square root of K. At K = 500, the midpoint recovered every coordinate "
-        "for all 100 keys; the mean recovered 63.4% of coordinates on average. These are "
-        "coordinate fractions, not whole-key success rates."
+        "At K = 500, the orange midpoint line reaches 100%: it recovered all eight coordinates "
+        "for every key. The blue mean line is at 63.4% of coordinates on average. The midpoint "
+        "is faster here because extreme values of a bounded mask appear after relatively few "
+        "samples. The sample mean retains random-mask noise that falls roughly with the "
+        "inverse square root of K."
     )
     story.append(PageBreak())
 
     h("5. Rejection sampling and mask reuse")
     story.append(Image(str(ROOT / "results" / "histograms.png"), width=425, height=161))
     p(
-        f"Figure 2. Distribution of c z[j] for coordinate j = {rejection['histogram_coordinate']} "
-        f"(secret coordinate {rejection['secret'][rejection['histogram_coordinate']]}). "
-        "Each panel has 5,000 signatures from the same key.",
+        f"Figure 2. One coordinate (j = {rejection['histogram_coordinate']}) of signed response "
+        f"c z, where the true secret coordinate is "
+        f"{rejection['secret'][rejection['histogram_coordinate']]}. Horizontal axis: its integer "
+        "value. Vertical axis: how many of 5,000 signatures have that value. Both panels use "
+        "the same key but different messages and masks. Left: first response kept; values are "
+        "shifted by the secret. Right: only responses passing rejection; values are centered at zero.",
         caption,
     )
-    h("Protected estimates")
+    h("Reading the protected run")
     p(
-        f"The protected run accepted {rejection['accepted_count']:,} signatures in "
-        f"{rejection['attempts']:,} attempts: {rejection['empirical_acceptance']:.2%}, "
-        f"versus {rejection['theoretical_acceptance']:.2%} predicted. "
-        "Both estimators returned [0, 0, 0, 0, 0, 0, 0, 0], while the actual secret was "
-        f"{rejection['secret']}. This is a fixed-seed observation. The histogram shows the "
-        "secret-dependent shift before rejection and the common centered range after it."
+        f"For one fixed key, we requested {rejection['accepted_count']:,} accepted signatures. "
+        f"Signing took {rejection['attempts']:,} attempts in total, counting discarded responses: "
+        f"{rejection['empirical_acceptance']:.2%} were accepted, close to the "
+        f"{rejection['theoretical_acceptance']:.2%} prediction. On those accepted signatures, "
+        "both estimators guessed [0, 0, 0, 0, 0, 0, 0, 0], whereas the true secret was "
+        f"{rejection['secret']}. The attacks failed on this fixed seed; the experiment ran as "
+        "intended. This observation does not establish failure for every key."
     )
     h("Bonus: repeating a mask")
     p(
