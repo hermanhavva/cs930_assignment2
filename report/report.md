@@ -119,14 +119,14 @@ The first command installs locked dependencies. Pytest checks signing, verificat
 
 The public key equation above has no error term. With a full-rank A, ordinary linear algebra modulo q can recover s directly, regardless of rejection sampling. Also, a one-bit challenge gives weak message binding: an altered message can produce the same challenge with about 1/2 probability. These simplifications are specified by the assignment; the measured protection concerns only the two signature-based estimators. ML-DSA uses polynomial modules, a much larger challenge space, and further checks. This experiment makes no claim about breaking or validating a production ML-DSA implementation.
 
-## 7. Sources
+## 7. AI use and manual verification
+
+Model: OpenAI GPT-6-Sol (Codex), December 2026. AI assisted with Python code, tests, plots, and report drafting. The ownership 
+of the artifacts ~98% belongs to AI.
+
+## 8. Sources
 
 [1] CS930 APQC Task 2, Profile A, Scenario 2.1, course assignment (2026).  
 [2] NIST, FIPS 204, Sections 3.3-3.4 and Algorithm 7 (2024): https://doi.org/10.6028/NIST.FIPS.204  
 [3] V. Lyubashevsky, Fiat-Shamir With Aborts, ASIACRYPT (2009): https://doi.org/10.1007/978-3-642-10366-7_35  
 [4] CRYSTALS-Dilithium specification, version 3.1 (2021): https://pq-crystals.org/dilithium/data/dilithium-specification-round3-20210208.pdf
-
-## 8. AI use and manual verification
-
-Model: OpenAI GPT-6-Sol (Codex), December 2026. AI assisted with Python code, tests, plots, and report drafting. The ownership 
-of the artifacts ~98% belongs to AI.
