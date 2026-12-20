@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiat–Shamir signing: values and exchange</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f4f2ed; color: #202c3a; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1120px; margin: auto; padding: 36px 24px; }
+  h1 { font-size: clamp(26px, 4vw, 38px); margin: 0 0 8px; line-height: 1.2; }
+  h2 { margin: 0 0 12px; font-size: 19px; }
+  p { margin: 8px 0; }
+  .intro { color: #54606e; margin-bottom: 24px; }
+  .setup { border: 1px solid #bfcbd5; background: #eaf0f5; padding: 18px 22px; border-radius: 12px; }
+  .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; }
+  .lane { background: white; border: 1px solid #d4d8dc; border-radius: 12px; padding: 22px; }
+  .step { padding: 13px 16px; background: #f3f6f9; border-left: 4px solid #2962a3; border-radius: 4px; }
+  .step + .step::before { content: '↓'; display: block; color: #2962a3; margin: -8px 0 4px; }
+  .step + .step { margin-top: 12px; }
+  .formula { font: 22px/1.5 Georgia, serif; display: block; margin: 4px 0; }
+  .detail { font-size: 14px; color: #54606e; }
+  .exchange { grid-column: 1 / -1; background: #e6f1eb; border: 1px solid #91b6a1; border-radius: 10px; padding: 15px 22px; text-align: center; }
+  .exchange strong { font-size: 20px; }
+  .retry { border-left-color: #b05222; background: #fbf1e9; }
+  .legend { margin-top: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .legend p { background: white; padding: 12px; border-radius: 8px; margin: 0; }
+  .legend b { font: italic 24px Georgia, serif; padding-right: 8px; }
+  .note { margin-top: 20px; color: #54606e; font-size: 14px; }
+  @media (max-width: 720px) { .lanes, .legend { grid-template-columns: 1fr; } main { padding: 24px 16px; } }
+  @media print { body { background: white; } main { padding: 0; } .lane, .setup, .exchange { break-inside: avoid; } }
+</style>
+<main>
+  <h1>Fiat–Shamir signing: values and exchange</h1>
+  <p class="intro">Assignment 2 teaching model · Read setup first, then the signer, the exchange, and the verifier.</p>
+
+  <section class="setup">
+    <h2>1 · Key setup — once per key</h2>
+    <span class="formula">t = As mod q</span>
+    <p>The signer keeps the secret vector <i>s</i>. The verifier knows the public key <i>(A, t)</i>.</p>
+    <p class="detail">Here A is 16 × 8, s has 8 coordinates, t has 16 coordinates, and q = 1009.</p>
+  </section>
+
+  <div class="lanes">
+    <section class="lane">
+      <h2>2 · Signer — for message μ</h2>
+      <div class="step"><strong>Draw a fresh private mask</strong>
+        <span class="formula">y ← {−20, …, 20}<sup>8</sup></span>
+        <span class="detail">Sample each coordinate independently and uniformly.</span></div>
+      <div class="step"><strong>Compute the commitment</strong>
+        <span class="formula">w = Ay mod q</span>
+        <span class="detail">w has 16 coordinates.</span></div>
+      <div class="step"><strong>Compute the challenge locally</strong>
+        <span class="formula">c = H(w, μ) ∈ {−1, +1}</span>
+        <span class="detail">Hash the commitment and message; the verifier sends no challenge.</span></div>
+      <div class="step"><strong>Compute the response</strong>
+        <span class="formula">z = y + cs</span>
+        <span class="detail">z has 8 integer coordinates.</span></div>
+      <div class="step retry"><strong>With rejection: check the response</strong>
+        <span class="formula">max<sub>j</sub> |z<sub>j</sub>| ≤ 17 ?</span>
+        <span class="detail">If no, discard this attempt and restart with a fresh y. Without rejection, release the first response.</span></div>
+    </section>
+
+    <section class="lane">
+      <h2>4 · Verifier — after receiving the signature</h2>
+      <div class="step"><strong>Read the public inputs</strong>
+        <span class="formula">A, t, μ, (c, z)</span>
+        <span class="detail">The public key was made available during setup.</span></div>
+      <div class="step"><strong>Check dimensions and permitted values</strong>
+        <span class="formula">c ∈ {−1, +1}, &nbsp; max<sub>j</sub> |z<sub>j</sub>| ≤ bound</span>
+        <span class="detail">Bound = 17 with rejection; 23 in the unprotected teaching mode. Reject if a check fails.</span></div>
+      <div class="step"><strong>Reconstruct the commitment</strong>
+        <span class="formula">w′ = Az − ct mod q</span>
+        <span class="detail">For a correctly formed signature:</span>
+        <span class="formula">A(y + cs) − cAs = Ay</span>
+        <span class="detail">Thus w′ equals the signer's w.</span></div>
+      <div class="step"><strong>Recompute and compare the challenge</strong>
+        <span class="formula">H(w′, μ) = c ?</span>
+        <span class="detail">Accept if it matches and every previous check passed; otherwise reject.</span></div>
+    </section>
+
+    <div class="exchange"><strong>3 · Signer → Verifier: message μ and signature (c, z)</strong>
+      <p>The secret s and mask y stay private. The commitment w is reconstructed during verification.</p></div>
+  </div>
+
+  <div class="legend">
+    <p><b>t</b>Public key value<br><span class="detail">Fixed for the key</span></p>
+    <p><b>w</b>Commitment<br><span class="detail">Computed for each attempt</span></p>
+    <p><b>c</b>Challenge sign<br><span class="detail">Part of the signature</span></p>
+    <p><b>z</b>Response vector<br><span class="detail">Part of the signature</span></p>
+  </div>
+  <p class="note">All matrix equations marked “mod q” reduce each output coordinate modulo q. The response z is computed over the integers. This diagram follows the repository's toy model; it is not the full ML-DSA signing procedure.</p>
+</main>
+</html>
