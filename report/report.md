@@ -80,19 +80,19 @@ Seed {{reuse_seed}} fixes the generated key and sequence of candidate masks; it 
 
 ### Checks
 
-From the repository root, run these commands with Python 3.11 or newer:
+From the repository root, run these commands with Python >=3.11:
 
 ```sh
 uv sync --locked --extra dev
 uv run pytest -q
 uv run ruff check .
 uv run ruff format --check .
-uv run toy-dsa --seed-count 100 --output results
-uv run python scripts/validate_results.py results/experiment.json
-uv run python scripts/build_report.py
+run_dir="results/runs/$(date -u +%Y%m%dT%H%M%S)-$$"
+uv run toy-dsa --seed-count 100 --output "$run_dir"
+uv run python scripts/validate_results.py "$run_dir/experiment.json"
 ```
 
-The first command installs locked dependencies. Pytest checks signing, verification, estimator arithmetic, fixed seeds, and mask reuse; Ruff checks code style. The experiment command regenerates the JSON and both plots. The validator checks paired keys, recovery counts, attempt totals, histogram totals, and acceptance rates, then replays the reused-mask pair and verifies both signatures. It should report {{seed_count}} keys, six K values, and {{protected_campaign_accepted}} protected signatures in {{protected_campaign_attempts}} attempts. The final command rebuilds this PDF from report/report.md. Wall-clock runtime and PDF metadata can vary.
+The first command installs locked dependencies. Pytest checks signing, verification, estimator arithmetic, fixed seeds, and mask reuse; Ruff checks code style. The experiment command writes a fresh timestamped folder and refuses an existing output directory. The validator checks paired keys, recovery counts, attempt totals, histogram totals, and acceptance rates, then replays the reused-mask pair and verifies both signatures. It should report {{seed_count}} keys, six K values, and {{protected_campaign_accepted}} protected signatures in {{protected_campaign_attempts}} attempts. The report stays linked to the archived files directly under results/. Wall-clock runtime can vary.
 
 ### Limits of this teaching model
 
@@ -107,4 +107,4 @@ The public key equation above has no error term. With a full-rank A, ordinary li
 
 ## 8. AI use and manual verification
 
-Model: OpenAI GPT-6 (Codex), December 2026. AI assisted with Python code, tests, plots, and report drafting. We corrected an initial test that assumed every changed message would fail verification; the one-bit challenge makes that false. We checked the formulas against the assignment and FIPS 204, reran the fixed-seed and paired {{seed_count}}-key experiments, inspected the plots, and ran the documented tests and linter. Student verification and the narrated video are still pending; those steps should be completed before submission.
+Model: OpenAI GPT-6-Sol (Codex), December 2026. AI assisted with Python code, tests, plots, and report drafting. We corrected an initial test that assumed every changed message would fail verification; the one-bit challenge makes that false. We checked the formulas against the assignment and FIPS 204, reran the fixed-seed and paired {{seed_count}}-key experiments, inspected the plots, and ran the documented tests and linter. Student verification and the narrated video are still pending; those steps should be completed before submission.
