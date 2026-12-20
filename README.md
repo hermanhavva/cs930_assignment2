@@ -24,6 +24,8 @@ uv run python scripts/build_report.py
 
 The first command saves `results/experiment.json`, `results/recovery.png`, and `results/histograms.png`. Attack seeds are integers 0-99. Each seed generates one key and a nested sequence of 3,000 distinct-message signatures; the graph reuses prefixes at the six required K values. Rejection uses seed 20261220 and 5,000 **accepted** signatures; mask reuse uses seed 20261221. The second command reads those saved results and writes `report/report.pdf` (four pages). No result in the report is hard-coded into the experiment.
 
+Edit `report/report.md` to revise the report text. Its `{{...}}` fields and results table are filled from `results/experiment.json` when `scripts/build_report.py` creates the PDF. The Markdown also links the two plots in `results/`.
+
 Use `--seed-count 30` for a quicker exploratory run. When reporting another seed count, regenerate both the JSON and the PDF so their figures and tables agree.
 
 ## Model conventions
