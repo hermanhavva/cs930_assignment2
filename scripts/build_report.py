@@ -107,13 +107,27 @@ def main() -> None:
     )
     h("2. Why the unprotected response leaks")
     p(
-        "Because the challenge is either -1 or +1, multiplying a response by its challenge "
-        "leaves the secret as a fixed offset:"
+        "On each signing attempt, NumPy default_rng draws a fresh eight-coordinate mask y. "
+        "Each coordinate is sampled independently and uniformly from the integers -20 through "
+        "20 (the upper endpoint is included). The recorded run seed makes this sequence "
+        "reproducible. The challenge c is computed from the message and w by hashing; it is "
+        "not drawn independently."
+    )
+    p(
+        "Since c is +1 or -1, multiplying the response by c leaves the secret as a fixed "
+        "offset (c squared is 1):"
     )
     eq(r"cz=cy+s")
     p(
-        "With fresh approximately symmetric masks, the sample mean approaches s. The midpoint "
-        "of each coordinate's observed extremes also approaches s as the mask range fills in."
+        "For example, a secret coordinate of 2, mask coordinate of 5, and challenge of -1 "
+        "produce a response coordinate of 3 and a signed response of -3."
+    )
+    p(
+        "If the hash signs behave like random signs, c y stays roughly centered around zero. "
+        "Averaging many signed responses therefore approaches s. Their coordinatewise "
+        "minimum and maximum approach s - 20 and s + 20, so their midpoint also approaches s. "
+        "This random-sign approximation motivates the estimators; the experiment measures how "
+        "well they work."
     )
     eq(
         r"\hat{s}_{\mathrm{mean}}=\mathrm{round}\!\left(\frac{1}{K}"
@@ -130,7 +144,8 @@ def main() -> None:
         "absolute value, then draw a fresh mask for the same message. Only an accepted response "
         "is released. The accepted interval [-17, 17] fits inside the possible mask interval "
         "for every secret coordinate. In the idealized independent-challenge model, each "
-        "coordinate has 35 accepted values out of 41 mask values."
+        "coordinate has 35 accepted values out of 41 mask values. Accepted signed responses "
+        "also lie in [-17, 17], with their extremes centered near zero rather than s."
     )
     eq(r"\Pr[\mathrm{accept}]=\left(\frac{35}{41}\right)^8\approx 28.20\%")
     h("3. Method")
