@@ -2,6 +2,8 @@
 
 Task 2, Profile A, Scenario 2.1 | Herman Havva
 
+Video defence: [https://youtu.be/chMI-CaZAho](https://youtu.be/chMI-CaZAho)
+
 ## 1. Model and scope
 
 This experiment implements the assignment's integer-vector teaching model, not ML-DSA. A public matrix A has size 16 x 8 over residues modulo q = 1009. The secret s has eight coordinates in [-3, 3]; each fresh mask y has coordinates in [-20, 20]. The public value and signing equations are:

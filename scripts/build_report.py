@@ -137,6 +137,11 @@ def render_tokens(source: str, substitutions: dict[str, str]) -> str:
 
 def inline(source: str) -> str:
     result = escape(source)
+    result = re.sub(
+        r"\[([^\]]+)\]\((https?://[^\s)]+)\)",
+        r'<link href="\2" color="#2962a3"><u>\1</u></link>',
+        result,
+    )
     result = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", result)
     return re.sub(r"`([^`]+)`", r'<font face="Courier" size="8">\1</font>', result)
 
