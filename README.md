@@ -18,16 +18,16 @@ uv run ruff format --check .
 ## Reproduce the experiment
 
 ```sh
-uv run toy-dsa --seed-count 100 --output results
-uv run python scripts/validate_results.py results/experiment.json
-uv run python scripts/build_report.py
+run_dir="results/runs/$(date -u +%Y%m%dT%H%M%S)-$$"
+uv run toy-dsa --seed-count 100 --output "$run_dir"
+uv run python scripts/validate_results.py "$run_dir/experiment.json"
 ```
 
-The first command saves `results/experiment.json`, `results/recovery.png`, and `results/histograms.png`. Attack seeds are integers 0-99. Each seed generates one key and two nested sequences of 3,000 signatures on the same distinct messages: one without rejection and one with rejection, using separate mask streams. The graph compares both modes at the six required K values and includes the measured zero-guess baseline. The protected campaign counts all signing attempts needed for 300,000 accepted signatures. The separate histogram run uses seed 20261220 and 5,000 **accepted** signatures; mask reuse uses seed 20261221. The validator checks saved counts and estimates, then replays and verifies the mask-reuse signatures. The final command reads the saved results and writes `report/report.pdf` (four pages). No result in the report is hard-coded into the experiment.
+The `toy-dsa` command saves `experiment.json`, `recovery.png`, and `histograms.png` in a new timestamped directory. It refuses an existing output directory before starting; with no `--output`, it creates a timestamped directory under `results/runs/`. Attack seeds are integers 0-99. Each seed generates one key and two nested sequences of 3,000 signatures on the same distinct messages: one without rejection and one with rejection, using separate mask streams. The graph compares both modes at the six required K values and includes the measured zero-guess baseline. The protected campaign counts all signing attempts needed for 300,000 accepted signatures. The separate histogram run uses seed 20261220 and 5,000 **accepted** signatures; mask reuse uses seed 20261221. The validator checks saved counts and estimates, then replays and verifies the mask-reuse signatures.
 
-Edit `report/report.md` to revise the report text. Its `{{...}}` fields and results table are filled from `results/experiment.json` when `scripts/build_report.py` creates the PDF. The Markdown also links the two plots in `results/`.
+The report remains pinned to the archived files directly under `results/`; new runs in `results/runs/` do not change its graphs. Edit `report/report.md` to revise its text. To rebuild the PDF deliberately, run `uv run python scripts/build_report.py`; it reads `results/experiment.json` and the two archived plots.
 
-Use `--seed-count 30` for a quicker exploratory run. When reporting another seed count, regenerate both the JSON and the PDF so their figures and tables agree.
+Use `--seed-count 30` for a quicker exploratory run in another new directory. A report about a different seed count needs a separate, explicitly chosen set of source files.
 
 ## Model conventions
 

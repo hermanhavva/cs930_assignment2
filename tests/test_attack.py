@@ -1,7 +1,10 @@
+import sys
+
 import numpy as np
 import pytest
 
 from toy_dsa.attack import estimate_mean, estimate_midpoint, recover_reused_mask, signed_responses
+from toy_dsa.cli import main as cli_main
 from toy_dsa.experiment import run_attack, run_mask_reuse, run_rejection
 from toy_dsa.model import Parameters, Signature
 
@@ -59,3 +62,34 @@ def test_rejection_and_reuse_with_fixed_seeds() -> None:
     assert reuse["success"]
     assert reuse["first_challenge"] != reuse["second_challenge"]
     assert reuse["recovered_secret"] == reuse["secret"]
+
+
+def test_cli_refuses_an_existing_output_directory(tmp_path, monkeypatch) -> None:
+    output = tmp_path / "previous-run"
+    output.mkdir()
+    previous_chart = output / "recovery.png"
+    previous_chart.write_bytes(b"original chart")
+    monkeypatch.setattr(sys, "argv", ["toy-dsa", "--seed-count", "1", "--output", str(output)])
+    with pytest.raises(SystemExit) as error:
+        cli_main()
+    assert error.value.code == 2
+    assert previous_chart.read_bytes() == b"original chart"
+    assert sorted(path.name for path in output.iterdir()) == ["recovery.png"]
+
+
+def test_cli_default_run_keeps_archived_charts(tmp_path, monkeypatch) -> None:
+    results = tmp_path / "results"
+    results.mkdir()
+    archive = results / "recovery.png"
+    archive.write_bytes(b"archived chart")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["toy-dsa", "--seed-count", "1"])
+    cli_main()
+    runs = list((results / "runs").iterdir())
+    assert len(runs) == 1
+    assert sorted(path.name for path in runs[0].iterdir()) == [
+        "experiment.json",
+        "histograms.png",
+        "recovery.png",
+    ]
+    assert archive.read_bytes() == b"archived chart"
