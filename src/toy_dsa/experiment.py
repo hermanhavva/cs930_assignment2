@@ -15,34 +15,51 @@ from toy_dsa.model import Parameters, generate_key, sign, sign_with_mask
 SAMPLE_COUNTS = (50, 100, 250, 500, 1500, 3000)
 
 
-def run_attack(params: Parameters, *, seed_count: int = 100) -> dict:
+def run_attack(params: Parameters, *, seed_count: int = 100, rejection: bool = False) -> dict:
     if seed_count <= 0:
         raise ValueError("seed_count must be positive")
     records = []
+    total_attempts = 0
     for seed in range(seed_count):
         rng = np.random.default_rng(seed)
         key = generate_key(params, rng)
-        signatures = [
-            sign(key, f"attack-{seed}-{i}".encode(), rng, params, rejection=False)[0]
-            for i in range(SAMPLE_COUNTS[-1])
-        ]
+        mask_rng = np.random.default_rng(np.random.SeedSequence([seed, 1])) if rejection else rng
+        signatures = []
+        attempts = 0
+        attempts_at_count = {}
+        for i in range(SAMPLE_COUNTS[-1]):
+            signature, used = sign(
+                key, f"attack-{seed}-{i}".encode(), mask_rng, params, rejection=rejection
+            )
+            signatures.append(signature)
+            attempts += used
+            if i + 1 in SAMPLE_COUNTS:
+                attempts_at_count[i + 1] = attempts
+        total_attempts += attempts
         samples = signed_responses(signatures)
         for count in SAMPLE_COUNTS:
             subset = samples[:count]
             mean = estimate_mean(subset)
             midpoint = estimate_midpoint(subset)
-            records.append(
-                {
-                    "seed": seed,
-                    "samples": count,
-                    "secret": key.secret.tolist(),
-                    "mean_estimate": mean.tolist(),
-                    "midpoint_estimate": midpoint.tolist(),
-                    "mean_correct": int(np.count_nonzero(mean == key.secret)),
-                    "midpoint_correct": int(np.count_nonzero(midpoint == key.secret)),
-                }
-            )
-    return {"seed_count": seed_count, "sample_counts": list(SAMPLE_COUNTS), "records": records}
+            record = {
+                "seed": seed,
+                "samples": count,
+                "secret": key.secret.tolist(),
+                "mean_estimate": mean.tolist(),
+                "midpoint_estimate": midpoint.tolist(),
+                "mean_correct": int(np.count_nonzero(mean == key.secret)),
+                "midpoint_correct": int(np.count_nonzero(midpoint == key.secret)),
+            }
+            if rejection:
+                record["attempts"] = attempts_at_count[count]
+            records.append(record)
+    return {
+        "seed_count": seed_count,
+        "sample_counts": list(SAMPLE_COUNTS),
+        "records": records,
+        "rejection": rejection,
+        "total_attempts": total_attempts,
+    }
 
 
 def run_rejection(params: Parameters, *, seed: int = 20261220, accepted_count: int = 5000) -> dict:

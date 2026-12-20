@@ -29,6 +29,21 @@ def test_attack_is_reproducible_and_uses_nested_samples() -> None:
     assert all(0 <= r["mean_correct"] <= params.n for r in first["records"])
 
 
+def test_protected_attack_uses_the_same_keys_and_counts_accepted_signatures() -> None:
+    params = Parameters()
+    unprotected = run_attack(params, seed_count=2)
+    protected = run_attack(params, seed_count=2, rejection=True)
+    assert protected == run_attack(params, seed_count=2, rejection=True)
+    assert [r["secret"] for r in protected["records"]] == [
+        r["secret"] for r in unprotected["records"]
+    ]
+    assert all(r["attempts"] >= r["samples"] for r in protected["records"])
+    assert protected["total_attempts"] > 2 * protected["sample_counts"][-1]
+    assert protected["total_attempts"] == sum(
+        r["attempts"] for r in protected["records"] if r["samples"] == 3000
+    )
+
+
 def test_rejection_and_reuse_with_fixed_seeds() -> None:
     params = Parameters()
     result = run_rejection(params)

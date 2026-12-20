@@ -9,24 +9,39 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
-def plot_recovery(attack: dict, output: Path, n: int) -> None:
+def plot_recovery(attack: dict, protected: dict, output: Path, n: int) -> None:
     counts = attack["sample_counts"]
-    fig, ax = plt.subplots(figsize=(7, 4))
-    for field, label, color in (
-        ("mean_correct", "Sample mean", "#2962a3"),
-        ("midpoint_correct", "Midpoint of extremes", "#b05222"),
-    ):
-        means = [
-            np.mean([r[field] / n for r in attack["records"] if r["samples"] == count])
-            for count in counts
+    if counts != protected["sample_counts"] or attack["seed_count"] != protected["seed_count"]:
+        raise ValueError("recovery campaigns must have matching keys and sample counts")
+    zero_baseline = np.mean(
+        [
+            sum(value == 0 for value in row["secret"]) / n
+            for row in attack["records"]
+            if row["samples"] == counts[-1]
         ]
-        ax.plot(counts, means, marker="o", linewidth=2, label=label, color=color)
-    ax.set(xlabel="Signatures per key (K)", ylabel="Mean fraction of secret coordinates recovered")
-    ax.set_xscale("log")
-    ax.set_xticks(counts, labels=[str(k) for k in counts])
-    ax.set_ylim(0, 1.05)
-    ax.grid(alpha=0.25)
-    ax.legend()
+    )
+    fig, axes = plt.subplots(2, 1, figsize=(7.4, 6.1), sharex=True, sharey=True)
+    for ax, campaign, title in (
+        (axes[0], attack, "Without rejection"),
+        (axes[1], protected, "With rejection"),
+    ):
+        for field, label, color in (
+            ("mean_correct", "Sample mean", "#2962a3"),
+            ("midpoint_correct", "Midpoint of extremes", "#b05222"),
+        ):
+            fractions = [
+                np.mean([r[field] / n for r in campaign["records"] if r["samples"] == count])
+                for count in counts
+            ]
+            ax.plot(counts, fractions, marker="o", linewidth=2, label=label, color=color)
+        ax.axhline(zero_baseline, color="#6f7780", linestyle="--", label="Always guess zero")
+        ax.set(title=title, ylabel="Correct coordinate fraction")
+        ax.set_xscale("log")
+        ax.set_xticks(counts, labels=[str(k) for k in counts])
+        ax.set_ylim(0, 1.05)
+        ax.grid(alpha=0.25)
+        ax.legend(loc="center right", fontsize=10)
+    axes[1].set_xlabel("Signatures per key (K)")
     fig.tight_layout()
     fig.savefig(output, dpi=180)
     plt.close(fig)

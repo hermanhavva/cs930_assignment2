@@ -17,19 +17,25 @@ def main() -> None:
     params = Parameters()
     args.output.mkdir(parents=True, exist_ok=True)
     attack = run_attack(params, seed_count=args.seed_count)
+    protected_attack = run_attack(params, seed_count=args.seed_count, rejection=True)
     rejection = run_rejection(params)
     reuse = run_mask_reuse(params)
     result = {
         "parameters": vars(params),
         "attack": attack,
+        "protected_attack": protected_attack,
         "rejection": rejection,
         "mask_reuse": reuse,
     }
     (args.output / "experiment.json").write_text(json.dumps(result, indent=2) + "\n")
-    plot_recovery(attack, args.output / "recovery.png", params.n)
+    plot_recovery(attack, protected_attack, args.output / "recovery.png", params.n)
     plot_histograms(rejection, args.output / "histograms.png")
     print(f"Saved experiment data and plots to {args.output}")
     print(f"Accepted {rejection['accepted_count']} of {rejection['attempts']} attempts")
+    print(
+        f"Protected campaign: {args.seed_count * protected_attack['sample_counts'][-1]} "
+        f"accepted in {protected_attack['total_attempts']} attempts"
+    )
     print(
         f"Protected estimates: mean={rejection['mean_estimate']}, midpoint={rejection['midpoint_estimate']}"
     )
