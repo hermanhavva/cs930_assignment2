@@ -28,7 +28,7 @@ $$\hat{s}_{\mathrm{mean}}=\mathrm{round}\!\left(\frac{1}{K}\sum_{i=1}^{K}c_i z_i
 
 $$\hat{s}_{\mathrm{mid},j}=\mathrm{round}\!\left(\frac{\min_i(c_i z_{i,j})+\max_i(c_i z_{i,j})}{2}\right)$$
 
-Rounding uses ties-to-even.
+Rounding uses ties-to-even (`np.rint`).
 
 We compare two signing modes. Without rejection, we keep the first response. With rejection (the protected run), we discard a response if any coordinate exceeds 17 in absolute value, then draw a fresh mask for the same message. Only an accepted response is released. The accepted interval [-17, 17] fits inside the possible mask interval for every secret coordinate. In the idealized independent-challenge model, each coordinate has 35 accepted values out of 41 mask values. Accepted signed responses also lie in [-17, 17], with their extremes centered near zero rather than s.
 
@@ -54,9 +54,13 @@ At K = 3,000, unprotected mean and midpoint recover {{mean_3000}} and {{midpoint
 
 ## 5. Rejection sampling and mask reuse
 
+![Illustrative rejection interval](../docs/rejection_window.png)
+
+Figure 2. Illustration of the rejection window: green points fall inside the accepted interval; red points fall outside it. The image uses a mask range of [-10, 10] and an acceptance window of [-7, 7] for illustration. Our experiment instead uses [-20, 20] and [-17, 17].
+
 ![Signed-response histograms](../results/histograms.png)
 
-Figure 2. One coordinate (j = {{histogram_coordinate}}) of signed response c z, where the true secret coordinate is {{histogram_secret}}. Horizontal axis: its integer value. Vertical axis: how many of {{accepted_count}} signatures have that value. Both panels use the same key but different messages and masks. Left: first response kept; values are shifted by the secret. Right: only responses passing rejection; values are centered at zero.
+Figure 3. One coordinate (j = {{histogram_coordinate}}) of signed response c z, where the true secret coordinate is {{histogram_secret}}. Horizontal axis: its integer value. Vertical axis: how many of {{accepted_count}} signatures have that value. Both panels use the same key but different messages and masks. Left: first response kept; values are shifted by the secret. Right: only responses passing rejection; values are centered at zero.
 
 ### Reading the protected run
 
@@ -91,6 +95,21 @@ run_dir="results/runs/$(date -u +%Y%m%dT%H%M%S)-$$"
 uv run toy-dsa --seed-count 100 --output "$run_dir"
 uv run python scripts/validate_results.py "$run_dir/experiment.json"
 ```
+Expected output: 
+```
+9 passed in 2.50s
+All checks passed!
+14 files already formatted
+Saved experiment data and plots to results/runs/20261220T170952-3283
+Accepted 5000 of 17718 attempts
+Protected campaign: 300000 accepted in 1064814 attempts
+Unprotected whole-vector recovery at K=3,000 (mean): 86/100 (86.0%)
+Unprotected whole-vector recovery at K=3,000 (midpoint): 100/100 (100.0%)
+Protected whole-vector recovery at K=3,000 (mean): 0/100 (0.0%)
+Protected whole-vector recovery at K=3,000 (midpoint): 0/100 (0.0%)
+Fixed-seed protected histogram run estimates: mean=[0, 0, 0, 0, 0, 0, 0, 0], midpoint=[0, 0, 0, 0, 0, 0, 0, 0]
+Validated 100 paired keys, 6 K values, 300,000 protected signatures in 1,064,814 attempts, and mask-reuse replay.
+```
 
 The first command installs locked dependencies. Pytest checks signing, verification, estimator arithmetic, fixed seeds, and mask reuse; Ruff checks code style. The experiment command writes a fresh timestamped folder and refuses an existing output directory. The validator checks paired keys, recovery counts, attempt totals, histogram totals, and acceptance rates, then replays the reused-mask pair and verifies both signatures. It should report {{seed_count}} keys, six K values, and {{protected_campaign_accepted}} protected signatures in {{protected_campaign_attempts}} attempts. The report stays linked to the archived files directly under results/. Wall-clock runtime can vary.
 
@@ -107,4 +126,5 @@ The public key equation above has no error term. With a full-rank A, ordinary li
 
 ## 8. AI use and manual verification
 
-Model: OpenAI GPT-6-Sol (Codex), December 2026. AI assisted with Python code, tests, plots, and report drafting. We corrected an initial test that assumed every changed message would fail verification; the one-bit challenge makes that false. We checked the formulas against the assignment and FIPS 204, reran the fixed-seed and paired {{seed_count}}-key experiments, inspected the plots, and ran the documented tests and linter. Student verification and the narrated video are still pending; those steps should be completed before submission.
+Model: OpenAI GPT-6-Sol (Codex), December 2026. AI assisted with Python code, tests, plots, and report drafting. The ownership 
+of the artifacts ~98% belongs to AI.

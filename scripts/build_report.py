@@ -187,11 +187,14 @@ def build_story(markdown: str, styles: dict[str, ParagraphStyle]) -> list:
                 index += 1
             if index == len(lines):
                 raise ValueError("Unclosed code block in report Markdown")
-            story.append(Preformatted("\n".join(code), styles["code"]))
+            story.append(Preformatted("\n".join(code), styles["code"], maxLineLength=98))
         elif line.startswith("!["):
             flush()
             image_path = line.split("](", 1)[1].rstrip(")")
             width, height = (425, 350) if "recovery" in image_path else (425, 161)
+            if "rejection_window" in image_path:
+                with PILImage.open((SOURCE.parent / image_path).resolve()) as source_image:
+                    height = width * source_image.height / source_image.width
             story.append(
                 Image(str((SOURCE.parent / image_path).resolve()), width=width, height=height)
             )
